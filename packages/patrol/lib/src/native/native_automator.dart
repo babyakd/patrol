@@ -21,6 +21,8 @@ class NativeView {
     required this.resourceName,
     required this.applicationPackage,
     required this.children,
+    this.bounds,
+    this.visibleCenter,
   });
 
   /// Creates a [NativeView] from an iOS native view.
@@ -35,6 +37,7 @@ class NativeView {
       resourceName: iosNativeView.identifier,
       applicationPackage: iosNativeView.bundleId,
       children: iosNativeView.children.map(NativeView.fromIOS).toList(),
+      bounds: iosNativeView.frame,
     );
   }
 
@@ -50,6 +53,8 @@ class NativeView {
       resourceName: androidNativeView.resourceName,
       applicationPackage: androidNativeView.applicationPackage,
       children: androidNativeView.children.map(NativeView.fromAndroid).toList(),
+      bounds: androidNativeView.visibleBounds,
+      visibleCenter: androidNativeView.visibleCenter,
     );
   }
 
@@ -93,6 +98,15 @@ class NativeView {
 
   /// The list of child native views.
   late List<NativeView> children;
+
+  /// The visible bounds in screen pixels on Android, or the element's frame
+  /// in screen points on iOS. Coordinates are passed through unchanged.
+  Rectangle? bounds;
+
+  /// The visible center in screen pixels reported by Android.
+  ///
+  /// On iOS this is null because XCTest only supplies the frame.
+  Point2D? visibleCenter;
 }
 
 /// Thrown when a native action fails.
