@@ -109,6 +109,33 @@ EMAIL=user@example.com
 PASSWORD=ny4ncat # The password for the API
 ```
 
+### Loading Dart defines from a custom file
+
+To keep a separate configuration for each test environment, create a file such
+as `config/patrol.env` in your Flutter project.
+
+```dotenv title="config/patrol.env"
+TEST_REGION=eu
+```
+
+Run this command from the project root.
+
+```bash
+patrol test --dart-define-from-file=config/patrol.env
+```
+
+Read the value in your app or test with a compile-time constant.
+
+```dart
+const region = String.fromEnvironment('TEST_REGION'); // 'eu'
+```
+
+You can also pass a JSON file such as `config/patrol.json` containing
+`{"TEST_REGION": "eu"}` to the same option.
+
+Patrol still reads `.patrol.env` in the project root. If a key appears in both
+files, the root file takes precedence. An explicit `--dart-define` overrides both.
+
 ### Granting sensitive permission through the Settings app
 
 Some particularly sensitive permissions (such as access to background location
