@@ -462,7 +462,7 @@ class WebTestBackend {
       final webRunnerPath = await _getWebRunnerPath();
 
       // Install Node.js dependencies if needed
-      await _ensureNodeDependencies(webRunnerPath);
+      await _ensureNodeDependencies(webRunnerPath, options: options);
 
       final testResultsDir =
           options.resultsDir ?? '${Directory.current.path}/test-results';
@@ -743,7 +743,10 @@ class WebTestBackend {
     }
   }
 
-  Future<void> _ensureNodeDependencies(String webRunnerPath) async {
+  Future<void> _ensureNodeDependencies(
+    String webRunnerPath, {
+    WebAppOptions? options,
+  }) async {
     _logger.info('Installing Node.js dependencies...');
 
     final nodeResult = await _processManager.run(
@@ -763,11 +766,34 @@ class WebTestBackend {
       );
     }
 
-    _logger
-      ..info('Node.js dependencies installed successfully.')
-      ..info('Installing Playwright dependencies...');
+    _logger.info('Node.js dependencies installed successfully.');
+
+    // Branded channels use a system browser. The "chromium" channel still
+    // needs Playwright's own build, as does patrol develop.
+    const systemChannels = {
+      'chrome',
+      'chrome-beta',
+      'chrome-dev',
+      'chrome-canary',
+      'msedge',
+      'msedge-beta',
+      'msedge-dev',
+      'msedge-canary',
+    };
+    var target = 'chromium';
+    if ((options?.executablePath?.isNotEmpty ?? false) ||
+        systemChannels.contains(options?.channel)) {
+      // Playwright normally installs FFmpeg alongside Chromium for video.
+      final video = options?.video ?? Platform.environment['PATROL_WEB_VIDEO'];
+      if (video == null || video.isEmpty || video == 'off') {
+        return;
+      }
+      target = 'ffmpeg';
+    }
+
+    _logger.info('Installing Playwright dependencies...');
     final result = await _processManager.run(
-      ['npx', 'playwright', 'install', 'chromium'],
+      ['npx', 'playwright', 'install', target],
       workingDirectory: webRunnerPath,
       runInShell: true,
     );
@@ -778,7 +804,7 @@ class WebTestBackend {
       );
       throw ProcessException(
         'npx',
-        ['playwright', 'install', 'chromium'],
+        ['playwright', 'install', target],
         '${hint == null ? '' : '$hint\n'}'
             'Failed to install Playwright dependencies:\n'
             'STDOUT: ${result.stdout}\n'

@@ -184,10 +184,11 @@ void main() {
       return dir;
     }
 
-    Future<void> execute() => IOOverrides.runZoned(
-      () => webTestBackend.execute(_options, _webDevice),
-      getCurrentDirectory: () => projectDir,
-    );
+    Future<void> execute([WebAppOptions options = _options]) =>
+        IOOverrides.runZoned(
+          () => webTestBackend.execute(options, _webDevice),
+          getCurrentDirectory: () => projectDir,
+        );
 
     Future<Process> startPlaywright() => processManager.start(
       any(that: contains('playwright')),
@@ -229,6 +230,61 @@ void main() {
         logger: logger,
       );
     });
+
+    for (final (label, options, install) in [
+      ('default browser', _options, 'chromium'),
+      (
+        'bundled channel',
+        WebAppOptions(flutter: _options.flutter, channel: 'chromium'),
+        'chromium',
+      ),
+      (
+        'system browser',
+        WebAppOptions(
+          flutter: _options.flutter,
+          channel: 'chrome',
+          video: 'off',
+        ),
+        null,
+      ),
+      (
+        'custom executable',
+        WebAppOptions(
+          flutter: _options.flutter,
+          executablePath: '/usr/bin/chromium',
+          video: 'off',
+        ),
+        null,
+      ),
+      (
+        'system browser with video',
+        WebAppOptions(
+          flutter: _options.flutter,
+          channel: 'msedge',
+          video: 'on',
+        ),
+        'ffmpeg',
+      ),
+    ]) {
+      test('installs only required dependencies for $label', () async {
+        when(startPlaywright).thenAnswer((_) async => playwrightProcess);
+        playwrightExitCode.complete(0);
+
+        await execute(options);
+
+        final commands = verify(
+          () => processManager.run(
+            captureAny(),
+            workingDirectory: any(named: 'workingDirectory'),
+            runInShell: true,
+          ),
+        ).captured;
+        expect(commands, [
+          ['npm', 'install'],
+          if (install != null) ['npx', 'playwright', 'install', install],
+        ]);
+      });
+    }
 
     test(
       'kills Playwright and reports the interrupt after the summary',

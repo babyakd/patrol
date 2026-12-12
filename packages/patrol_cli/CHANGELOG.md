@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Skip the bundled Chromium download for web tests using `--web-executable-path` or a Chrome
+  or Edge `--web-channel`. Playwright still installs FFmpeg when recording video. (#3388)
 - When Chromium cannot be installed for web tests because the OS is newer than the Playwright
   bundled with `patrol`, the error now says to update `patrol` and, on Ubuntu, which
   `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE` value works as a fallback. On an Ubuntu older than 20.04 it
